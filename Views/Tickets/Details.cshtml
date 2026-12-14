@@ -1,0 +1,82 @@
+@model TeknikServisTakip.Models.ServiceTicket
+@using System.Security.Claims
+@{
+    ViewData["Title"] = $"Kayıt #{Model.TicketId} Detay";
+    string role = User.FindFirstValue(ClaimTypes.Role) ?? "";
+}
+
+<div class="mb-3">
+    <a asp-action="Index" class="btn btn-secondary btn-sm">&larr; Listeye Dön</a>
+</div>
+
+<div class="card shadow-sm mb-4">
+    <div class="card-body">
+        <h4>#@Model.TicketId - @Model.IssueTitle</h4>
+        <p class="text-muted mb-2">
+            Durum: <strong>@Model.Status.StatusName</strong> |
+            Öncelik: <strong>@Model.Priority</strong> |
+            Teknisyen: <strong>@(Model.Technician?.FullName ?? "Atanmadı")</strong>
+        </p>
+        <p><strong>Cihaz:</strong> @Model.Device.Brand @Model.Device.Model (@Model.Device.Category.CategoryName) - SN: @Model.Device.SerialNumber</p>
+        <p><strong>Açıklama:</strong> @Model.IssueDescription</p>
+    </div>
+</div>
+
+<h5>Yapılan İşlemler / Servis Logları</h5>
+<table class="table table-sm table-bordered mb-4">
+    <thead class="table-light">
+        <tr>
+            <th>Tarih</th>
+            <th>Yazan</th>
+            <th>Not</th>
+            <th>Kullanılan Parça</th>
+            <th>Ücret</th>
+        </tr>
+    </thead>
+    <tbody>
+        @if (!Model.ServiceLogs.Any())
+        {
+            <tr><td colspan="5" class="text-center text-muted">Henüz işlem logu girilmemiş.</td></tr>
+        }
+        else
+        {
+            @foreach (var log in Model.ServiceLogs.OrderByDescending(l => l.CreatedAt))
+            {
+                <tr>
+                    <td>@log.CreatedAt.ToString("dd.MM.yyyy HH:mm")</td>
+                    <td>@log.Author.FullName</td>
+                    <td>@log.Note</td>
+                    <td>@(log.PartsUsed ?? "-")</td>
+                    <td>@((log.ServiceFee ?? 0m).ToString("0.00")) ₺</td>
+                </tr>
+            }
+        }
+    </tbody>
+</table>
+
+@if (role == "Admin" || role == "Uretici")
+{
+    <div class="card shadow-sm">
+        <div class="card-body">
+            <h5>Yeni İşlem / Müdahale Logu Ekle</h5>
+            <form asp-action="AddLog" method="post">
+                <input type="hidden" name="ticketId" value="@Model.TicketId" />
+                <div class="mb-2">
+                    <label class="form-label">İşlem Notu</label>
+                    <textarea name="note" rows="2" class="form-control" required></textarea>
+                </div>
+                <div class="row g-2 mb-3">
+                    <div class="col-md-6">
+                        <label class="form-label">Kullanılan Parçalar</label>
+                        <input type="text" name="partsUsed" class="form-control" />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Servis Ücreti (₺)</label>
+                        <input type="number" step="0.01" name="serviceFee" value="0" class="form-control" />
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-success">Log Kaydet</button>
+            </form>
+        </div>
+    </div>
+}

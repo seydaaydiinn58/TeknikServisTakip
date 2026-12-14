@@ -1,0 +1,41 @@
+﻿@using System.Security.Claims
+@{
+    ViewData["Title"] = "Ana Sayfa";
+    bool isAuthenticated = User.Identity?.IsAuthenticated == true;
+    string fullName = User.FindFirstValue(ClaimTypes.Name) ?? "";
+    string role = User.FindFirstValue(ClaimTypes.Role) ?? "";
+}
+
+<div class="p-4 mb-4 bg-light border rounded-3">
+    <div class="container-fluid py-2">
+        <h2 class="display-6 fw-bold">Teknik Servis Takip Sistemi</h2>
+        <p class="col-md-8 fs-6 text-muted">
+            Cihaz kayıtlarını, arıza taleplerini, teknisyen atamalarını ve servis müdahale loglarını tek ekrandan yönetin.
+        </p>
+
+        @if (isAuthenticated)
+        {
+            <p class="mb-3">
+                Hoş geldiniz, <strong>@fullName</strong> (<span class="badge bg-primary">@role</span>)
+            </p>
+            <div class="d-flex flex-wrap gap-2">
+                <a asp-controller="Tickets" asp-action="Index" class="btn btn-primary">Servis Kayıtları</a>
+                @if (role == "Tuketici" || role == "Admin")
+                {
+                    <a asp-controller="Devices" asp-action="Create" class="btn btn-outline-success">+ Yeni Cihaz Ekle</a>
+                    <a asp-controller="Tickets" asp-action="Create" class="btn btn-outline-primary">+ Yeni Arıza Kaydı</a>
+                }
+                <form asp-controller="Account" asp-action="Logout" method="post" class="d-inline">
+                    <button type="submit" class="btn btn-outline-danger">Çıkış Yap</button>
+                </form>
+            </div>
+        }
+        else
+        {
+            <div class="d-flex gap-2">
+                <a asp-controller="Account" asp-action="Login" class="btn btn-primary">Giriş Yap</a>
+                <a asp-controller="Account" asp-action="Register" class="btn btn-outline-secondary">Kayıt Ol</a>
+            </div>
+        }
+    </div>
+</div>

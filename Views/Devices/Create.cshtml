@@ -1,0 +1,49 @@
+@{
+    ViewData["Title"] = "Cihaz Ekle";
+    var categories = ViewBag.Categories as List<TeknikServisTakip.Models.DeviceCategory> ?? new();
+}
+
+<div class="row justify-content-center mt-4">
+    <div class="col-md-6">
+        <div class="card shadow-sm">
+            <div class="card-body">
+                <h4 class="card-title mb-3">Yeni Cihaz Kaydı</h4>
+
+                @if (ViewBag.Error != null)
+                {
+                    <div class="alert alert-danger">@ViewBag.Error</div>
+                }
+
+                <form asp-action="Create" method="post">
+                    <div class="mb-3">
+                        <label class="form-label">Kategori</label>
+                        <select name="categoryId" class="form-select" required>
+                            @foreach (var cat in categories)
+                            {
+                                <option value="@cat.CategoryId">@cat.CategoryName</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Marka</label>
+                        <input type="text" name="brand" class="form-control" required />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Model</label>
+                        <input type="text" name="model" class="form-control" required />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Seri Numarası</label>
+                        <input type="text" name="serialNumber" class="form-control" required />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Garanti Bitiş Tarihi</label>
+                        <input type="date" name="warrantyEndDate" class="form-control" />
+                    </div>
+                    <button type="submit" class="btn btn-primary">Cihazı Kaydet</button>
+                    <a asp-controller="Tickets" asp-action="Create" class="btn btn-secondary">Arıza Kaydına Geç</a>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

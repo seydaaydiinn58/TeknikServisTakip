@@ -1,0 +1,102 @@
+@model IEnumerable<TeknikServisTakip.Models.ServiceTicket>
+@{
+    ViewData["Title"] = "Servis Kayıtları";
+    var statuses = ViewBag.Statuses as List<TeknikServisTakip.Models.ServiceStatus> ?? new();
+    string role = ViewBag.CurrentRole as string ?? "";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h3>Teknik Servis Kayıtları (@role)</h3>
+    @if (role == "Tuketici" || role == "Admin")
+    {
+        <a asp-action="Create" class="btn btn-primary">+ Yeni Arıza Kaydı</a>
+    }
+</div>
+
+<div id="ajaxAlert" class="alert alert-success d-none"></div>
+
+<div class="row g-2 mb-3">
+    <div class="col-md-5">
+        <input type="text" id="txtSearch" class="form-control" placeholder="Başlık, marka veya seri no ile ara..." value="@ViewBag.SearchTerm" />
+    </div>
+    <div class="col-md-4">
+        <select id="ddlStatusFilter" class="form-select">
+            <option value="0">Tüm Durumlar</option>
+            @foreach (var st in statuses)
+            {
+                <option value="@st.StatusId">@st.StatusName</option>
+            }
+        </select>
+    </div>
+    <div class="col-md-3">
+        <button type="button" id="btnFilter" class="btn btn-secondary w-100">Filtrele</button>
+    </div>
+</div>
+
+<table class="table table-bordered table-hover align-middle">
+    <thead class="table-light">
+        <tr>
+            <th>ID</th>
+            <th>Cihaz</th>
+            <th>Arıza Başlığı</th>
+            <th>Öncelik</th>
+            <th>Durum</th>
+            <th>Teknisyen</th>
+            <th>İşlemler</th>
+        </tr>
+    </thead>
+    <tbody id="ticketTableBody">
+        <partial name="_TicketRowsPartial" model="Model" />
+    </tbody>
+</table>
+
+@section Scripts {
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script>
+        $(function () {
+            function showMessage(msg, isError) {
+                var $box = $("#ajaxAlert");
+                $box.removeClass("d-none alert-success alert-danger")
+                    .addClass(isError ? "alert-danger" : "alert-success")
+                    .text(msg);
+            }
+
+            function loadFilteredTickets() {
+                $.ajax({
+                    url: '@Url.Action("FilterPartial", "Tickets")',
+                    type: 'GET',
+                    data: {
+                        statusId: $("#ddlStatusFilter").val(),
+                        search: $("#txtSearch").val()
+                    },
+                    success: function (html) {
+                        $("#ticketTableBody").html(html);
+                    }
+                });
+            }
+
+            $("#btnFilter").on("click", loadFilteredTickets);
+            $("#ddlStatusFilter").on("change", loadFilteredTickets);
+            $("#txtSearch").on("keyup", function () {
+                clearTimeout($(this).data("timer"));
+                $(this).data("timer", setTimeout(loadFilteredTickets, 250));
+            });
+
+            $(document).on("change", ".ajax-status-select", function () {
+                var ticketId = $(this).data("ticket-id");
+                var statusId = $(this).val();
+                $.post('@Url.Action("UpdateStatusAjax", "Tickets")', { ticketId: ticketId, statusId: statusId }, function (res) {
+                    showMessage(res.message, !res.success);
+                });
+            });
+
+            $(document).on("change", ".ajax-tech-select", function () {
+                var ticketId = $(this).data("ticket-id");
+                var technicianId = $(this).val();
+                $.post('@Url.Action("AssignTechnicianAjax", "Tickets")', { ticketId: ticketId, technicianId: technicianId }, function (res) {
+                    showMessage(res.message, !res.success);
+                });
+            });
+        });
+    </script>
+}

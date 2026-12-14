@@ -1,0 +1,59 @@
+@model IEnumerable<TeknikServisTakip.Models.ServiceTicket>
+@{
+    var statuses = ViewBag.Statuses as List<TeknikServisTakip.Models.ServiceStatus> ?? new();
+    var technicians = ViewBag.Technicians as List<TeknikServisTakip.Models.User> ?? new();
+    string role = ViewBag.CurrentRole as string ?? "";
+}
+
+@foreach (var item in Model)
+{
+    <tr>
+        <td>#@item.TicketId</td>
+        <td>
+            <strong>@item.Device.Brand @item.Device.Model</strong><br />
+            <small class="text-muted">SN: @item.Device.SerialNumber</small>
+        </td>
+        <td>@item.IssueTitle</td>
+        <td><span class="badge bg-secondary">@item.Priority</span></td>
+        <td>
+            @if (role == "Admin" || role == "Uretici")
+            {
+                <select class="form-select form-select-sm ajax-status-select" data-ticket-id="@item.TicketId">
+                    @foreach (var st in statuses)
+                    {
+                        <option value="@st.StatusId" selected="@(st.StatusId == item.StatusId)">@st.StatusName</option>
+                    }
+                </select>
+            }
+            else
+            {
+                <span class="badge bg-info text-dark">@item.Status.StatusName</span>
+            }
+        </td>
+        <td>
+            @if (role == "Admin")
+            {
+                <select class="form-select form-select-sm ajax-tech-select" data-ticket-id="@item.TicketId">
+                    <option value="0">-- Atanmadı --</option>
+                    @foreach (var tech in technicians)
+                    {
+                        <option value="@tech.UserId" selected="@(tech.UserId == item.TechnicianId)">@tech.FullName</option>
+                    }
+                </select>
+            }
+            else
+            {
+                @(item.Technician?.FullName ?? "Atanmadı")
+            }
+        </td>
+        <td class="d-flex gap-1">
+            <a asp-action="Details" asp-route-id="@item.TicketId" class="btn btn-sm btn-outline-primary">Detay</a>
+            @if (role == "Admin")
+            {
+                <form asp-action="Delete" asp-route-id="@item.TicketId" method="post" onsubmit="return confirm('Kaydı silmek istediğinize emin misiniz?');">
+                    <button type="submit" class="btn btn-sm btn-outline-danger">Sil</button>
+                </form>
+            }
+        </td>
+    </tr>
+}
